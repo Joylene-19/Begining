@@ -1,69 +1,64 @@
-# Full-Stack React + Express + PostgreSQL Application
+# Volunteer Management Platform
 
 ## Overview
 
-This is a modern full-stack web application built with React on the frontend and Express.js on the backend, using PostgreSQL as the database. The application follows a monorepo structure with shared TypeScript schemas and includes a comprehensive UI component library built with Radix UI and Tailwind CSS.
+This is a comprehensive volunteer management platform that connects NGOs with volunteers through a task-based system. Built with React frontend and Express backend, featuring role-based authentication, task management, application tracking, and certificate generation. The platform supports three distinct user roles: NGOs (who create tasks), Volunteers (who apply to tasks), and Admins (who oversee the system).
 
 ## System Architecture
 
 ### Frontend Architecture
 - **Framework**: React 18 with TypeScript
 - **Build Tool**: Vite for fast development and optimized builds
-- **Styling**: Tailwind CSS with custom design system
-- **UI Components**: Radix UI primitives with Shadcn/UI component library
-- **State Management**: TanStack Query for server state management
-- **Routing**: Wouter for lightweight client-side routing
+- **Styling**: Tailwind CSS with Shadcn/UI component library
+- **UI Components**: Comprehensive component set with dialog modals, forms, badges, and cards
+- **State Management**: TanStack Query for server state management and real-time data
+- **Routing**: Wouter with role-based protected routing
+- **Authentication**: JWT token-based authentication with localStorage persistence
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js framework
-- **Language**: TypeScript with ES modules
-- **Database**: PostgreSQL with Neon serverless connection
-- **ORM**: Drizzle ORM for type-safe database operations
-- **Session Management**: PostgreSQL-backed session store
-- **API Design**: RESTful API with structured error handling
+- **Language**: TypeScript with comprehensive error handling
+- **Authentication**: JWT tokens with bcrypt password hashing
+- **API Design**: RESTful API with role-based authorization middleware
+- **Data Storage**: In-memory storage with full CRUD operations (IStorage interface)
+- **Certificate Generation**: HTML-to-PDF conversion for volunteer certificates
 
-### Database Architecture
-- **Database**: PostgreSQL (configured for Neon serverless)
-- **Schema Management**: Drizzle Kit for migrations and schema updates
-- **Connection**: Connection pooling with @neondatabase/serverless
-- **Tables**: Users, Projects, Server Status, and Project Stats
+### Data Architecture
+- **Storage Layer**: Interface-based storage abstraction supporting multiple implementations
+- **Data Models**: Users, Tasks, Task Applications, Reviews, and Certificates
+- **Role System**: Three-tier role system (NGO, Volunteer, Admin)
+- **Task Management**: Complete lifecycle from creation to completion with status tracking
 
-## Key Components
+## Key Features
 
-### Shared Schema (`shared/schema.ts`)
-Defines the database schema and validation using Drizzle ORM and Zod:
-- **Users**: Authentication with name, email, password (hashed), and role-based access (NGO, Volunteer, Admin)
-- **Projects**: Project information with tech stack tracking
-- **Server Status**: Service monitoring and health checks
-- **Project Stats**: Analytics and metrics for projects
-- **Authentication Schemas**: Login and signup validation schemas
+### Volunteer Management System
+- **Task Creation**: NGOs can create detailed volunteer opportunities with descriptions, locations, skills required, and time commitments
+- **Task Discovery**: Volunteers can browse available opportunities with filtering and search capabilities
+- **Application System**: Volunteers can apply to tasks with status tracking (pending, approved, rejected)
+- **Progress Tracking**: Real-time updates on task applications and completion status
 
-### Storage Layer (`server/storage.ts`)
-Provides an abstraction layer for data operations:
-- **Interface-based design**: IStorage interface for flexibility
-- **Memory storage implementation**: For development and testing
-- **CRUD operations**: Complete data access methods for all entities
+### Role-Based Dashboards
+- **NGO Dashboard**: Task management, application review, volunteer coordination, and performance metrics
+- **Volunteer Dashboard**: Opportunity browsing, application tracking, personal statistics, and achievement history
+- **Admin Dashboard**: System oversight, user management, and platform analytics
 
-### API Routes (`server/routes.ts`)
-RESTful endpoints for:
-- **Authentication**: Signup and login with JWT tokens and bcrypt password hashing
-- **Project management**: GET, POST operations
-- **Server status monitoring**: Real-time service status
-- **Project statistics**: Analytics and metrics
-- **Proper error handling**: Request validation with Zod schemas
+### Authentication & Security
+- **Multi-Role System**: Secure role-based access control for NGOs, Volunteers, and Admins
+- **JWT Authentication**: Token-based authentication with secure password hashing using bcrypt
+- **Protected Routes**: Role-specific routing with automatic redirects based on user permissions
+- **Session Management**: Persistent login sessions with secure token storage
 
-### UI Components (`client/src/components/`)
-Comprehensive component library including:
-- **Dashboard components**: Project overview, server status, feature showcase
-- **UI primitives**: Complete Radix UI component set
-- **Custom components**: Code preview, project structure visualization
+### Certificate System
+- **Automated Generation**: PDF certificates automatically generated upon task completion
+- **Professional Templates**: Customizable certificate templates with NGO branding
+- **Digital Distribution**: Secure certificate delivery and verification system
+- **Achievement Tracking**: Portfolio of completed volunteer work and certifications
 
-### Authentication System (`client/src/contexts/AuthContext.tsx`)
-Complete authentication implementation:
-- **React Context**: Centralized auth state management
-- **JWT Storage**: Local storage for persistent login sessions
-- **Role-based Routing**: Automatic dashboard redirection based on user role
-- **Login/Signup Forms**: Beautiful forms with validation and error handling
+### Data Management
+- **Task Lifecycle**: Complete workflow from task creation to completion and review
+- **Application Tracking**: Comprehensive application management with status updates
+- **Rating System**: Bi-directional feedback between NGOs and volunteers
+- **Analytics Dashboard**: Performance metrics and engagement statistics
 
 ## Data Flow
 

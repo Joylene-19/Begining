@@ -38,6 +38,50 @@ export const projectStats = pgTable("project_stats", {
   pages: integer("pages").default(0),
 });
 
+export const tasks = pgTable("tasks", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  location: text("location").notNull(),
+  requiredSkills: text("required_skills").array().notNull(),
+  date: timestamp("date").notNull(),
+  hours: integer("hours").default(1),
+  status: text("status").notNull().default("Not Started"), // Not Started, In Progress, Completed
+  postedBy: integer("posted_by").references(() => users.id).notNull(),
+  appliedVolunteers: integer("applied_volunteers").array().default([]),
+  approvedVolunteers: integer("approved_volunteers").array().default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const taskApplications = pgTable("task_applications", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").references(() => tasks.id).notNull(),
+  volunteerId: integer("volunteer_id").references(() => users.id).notNull(),
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  appliedAt: timestamp("applied_at").defaultNow(),
+  approvedAt: timestamp("approved_at"),
+});
+
+export const reviews = pgTable("reviews", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").references(() => tasks.id).notNull(),
+  reviewerId: integer("reviewer_id").references(() => users.id).notNull(),
+  revieweeId: integer("reviewee_id").references(() => users.id).notNull(),
+  rating: integer("rating").notNull(), // 1-5 stars
+  comment: text("comment"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const certificates = pgTable("certificates", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").references(() => tasks.id).notNull(),
+  volunteerId: integer("volunteer_id").references(() => users.id).notNull(),
+  ngoId: integer("ngo_id").references(() => users.id).notNull(),
+  certificateUrl: text("certificate_url"),
+  issuedAt: timestamp("issued_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -53,6 +97,30 @@ export const signupSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   role: z.enum(["ngo", "volunteer", "admin"]),
+});
+
+export const insertTaskSchema = createInsertSchema(tasks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  appliedVolunteers: true,
+  approvedVolunteers: true,
+});
+
+export const insertTaskApplicationSchema = createInsertSchema(taskApplications).omit({
+  id: true,
+  appliedAt: true,
+  approvedAt: true,
+});
+
+export const insertReviewSchema = createInsertSchema(reviews).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCertificateSchema = createInsertSchema(certificates).omit({
+  id: true,
+  issuedAt: true,
 });
 
 export const insertProjectSchema = createInsertSchema(projects).omit({
@@ -81,3 +149,15 @@ export type ServerStatus = typeof serverStatus.$inferSelect;
 
 export type InsertProjectStats = z.infer<typeof insertProjectStatsSchema>;
 export type ProjectStats = typeof projectStats.$inferSelect;
+
+export type InsertTask = z.infer<typeof insertTaskSchema>;
+export type Task = typeof tasks.$inferSelect;
+
+export type InsertTaskApplication = z.infer<typeof insertTaskApplicationSchema>;
+export type TaskApplication = typeof taskApplications.$inferSelect;
+
+export type InsertReview = z.infer<typeof insertReviewSchema>;
+export type Review = typeof reviews.$inferSelect;
+
+export type InsertCertificate = z.infer<typeof insertCertificateSchema>;
+export type Certificate = typeof certificates.$inferSelect;
