@@ -32,10 +32,11 @@ This is a modern full-stack web application built with React on the frontend and
 
 ### Shared Schema (`shared/schema.ts`)
 Defines the database schema and validation using Drizzle ORM and Zod:
-- **Users**: Authentication and user management
+- **Users**: Authentication with name, email, password (hashed), and role-based access (NGO, Volunteer, Admin)
 - **Projects**: Project information with tech stack tracking
 - **Server Status**: Service monitoring and health checks
 - **Project Stats**: Analytics and metrics for projects
+- **Authentication Schemas**: Login and signup validation schemas
 
 ### Storage Layer (`server/storage.ts`)
 Provides an abstraction layer for data operations:
@@ -45,16 +46,24 @@ Provides an abstraction layer for data operations:
 
 ### API Routes (`server/routes.ts`)
 RESTful endpoints for:
-- Project management (GET, POST)
-- Server status monitoring
-- Project statistics
-- Proper error handling and request validation
+- **Authentication**: Signup and login with JWT tokens and bcrypt password hashing
+- **Project management**: GET, POST operations
+- **Server status monitoring**: Real-time service status
+- **Project statistics**: Analytics and metrics
+- **Proper error handling**: Request validation with Zod schemas
 
 ### UI Components (`client/src/components/`)
 Comprehensive component library including:
 - **Dashboard components**: Project overview, server status, feature showcase
 - **UI primitives**: Complete Radix UI component set
 - **Custom components**: Code preview, project structure visualization
+
+### Authentication System (`client/src/contexts/AuthContext.tsx`)
+Complete authentication implementation:
+- **React Context**: Centralized auth state management
+- **JWT Storage**: Local storage for persistent login sessions
+- **Role-based Routing**: Automatic dashboard redirection based on user role
+- **Login/Signup Forms**: Beautiful forms with validation and error handling
 
 ## Data Flow
 
@@ -76,6 +85,7 @@ Comprehensive component library including:
 ### Backend Dependencies
 - **Server**: Express.js with TypeScript support
 - **Database**: Drizzle ORM, Neon PostgreSQL client
+- **Authentication**: bcryptjs for password hashing, jsonwebtoken for JWT tokens
 - **Session Management**: connect-pg-simple for PostgreSQL sessions
 - **Utilities**: Date-fns for date handling, Zod for validation
 

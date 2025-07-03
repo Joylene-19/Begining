@@ -16,7 +16,7 @@ import {
 export interface IStorage {
   // User methods
   getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
   // Project methods
@@ -117,15 +117,20 @@ export class MemStorage implements IStorage {
     return this.users.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
+  async getUserByEmail(email: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+      (user) => user.email === email,
     );
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
+    const user: User = { 
+      ...insertUser, 
+      id, 
+      role: insertUser.role || "volunteer",
+      createdAt: new Date()
+    };
     this.users.set(id, user);
     return user;
   }
@@ -143,6 +148,8 @@ export class MemStorage implements IStorage {
     const project: Project = { 
       ...insertProject, 
       id, 
+      status: insertProject.status || "development",
+      description: insertProject.description || null,
       createdAt: new Date(),
       updatedAt: new Date()
     };
@@ -169,6 +176,7 @@ export class MemStorage implements IStorage {
       const status: ServerStatus = {
         ...insertStatus,
         id,
+        port: insertStatus.port || null,
         lastChecked: new Date(),
       };
       this.serverStatuses.set(insertStatus.service, status);
@@ -191,7 +199,15 @@ export class MemStorage implements IStorage {
       return updated;
     } else {
       const id = this.currentProjectStatsId++;
-      const stats: ProjectStats = { ...insertStats, id };
+      const stats: ProjectStats = { 
+        ...insertStats, 
+        id,
+        projectId: insertStats.projectId || null,
+        components: insertStats.components || null,
+        apiRoutes: insertStats.apiRoutes || null,
+        databaseModels: insertStats.databaseModels || null,
+        pages: insertStats.pages || null
+      };
       this.projectStats.set(id, stats);
       return stats;
     }
