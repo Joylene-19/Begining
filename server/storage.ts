@@ -51,6 +51,7 @@ export interface IStorage {
   getTask(id: number): Promise<Task | undefined>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: number, updates: Partial<InsertTask>): Promise<Task>;
+  deleteTask(id: number | string): Promise<boolean>;
   
   // Task application methods
   getTaskApplications(taskId: number): Promise<TaskApplication[]>;
@@ -66,6 +67,17 @@ export interface IStorage {
   // Certificate methods
   getCertificates(volunteerId: number): Promise<Certificate[]>;
   createCertificate(certificate: InsertCertificate): Promise<Certificate>;
+  
+  // Attendance methods
+  getAttendanceByTask(taskId: number): Promise<any[]>;
+  getAttendanceByVolunteer(volunteerId: number): Promise<any[]>;
+  markAttendance(taskId: number, volunteerId: number, status: 'present' | 'absent', markedBy: number): Promise<any>;
+  getTodaysTasks(ngoId: number): Promise<Task[]>;
+  
+  // Certificate management methods
+  generateCertificate(taskId: number, volunteerId: number): Promise<any>;
+  downloadCertificate(certificateId: number): Promise<string | null>;
+  getCertificatesByTask(taskId: number): Promise<any[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -126,14 +138,14 @@ export class MemStorage implements IStorage {
       id: 1,
       service: "Frontend",
       status: "running",
-      port: 5000,
+      port: 5173,
       lastChecked: new Date(),
     };
     const backendStatus: ServerStatus = {
       id: 2,
       service: "Backend",
       status: "running",
-      port: 5000,
+      port: 3001,
       lastChecked: new Date(),
     };
     const databaseStatus: ServerStatus = {
@@ -324,7 +336,13 @@ export class MemStorage implements IStorage {
   }
 
   async getTasksByNgo(ngoId: number): Promise<Task[]> {
-    return Array.from(this.tasks.values()).filter(task => task.postedBy === ngoId);
+    const tasks = Array.from(this.tasks.values()).filter(task => task.postedBy === ngoId);
+    // Sort by creation date (newest first)
+    return tasks.sort((a, b) => {
+      const dateA = new Date(a.createdAt || a.date).getTime();
+      const dateB = new Date(b.createdAt || b.date).getTime();
+      return dateB - dateA;
+    });
   }
 
   async getTasksForVolunteer(volunteerId: number): Promise<Task[]> {
@@ -364,6 +382,21 @@ export class MemStorage implements IStorage {
     };
     this.tasks.set(id, updated);
     return updated;
+  }
+
+  async deleteTask(id: number | string): Promise<boolean> {
+    const numericId = typeof id === 'string' ? parseInt(id) : id;
+    const existing = this.tasks.get(numericId);
+    if (!existing) {
+      return false;
+    }
+    
+    // Also delete related applications
+    const applications = Array.from(this.taskApplications.values()).filter(app => app.taskId === numericId);
+    applications.forEach(app => this.taskApplications.delete(app.id));
+    
+    this.tasks.delete(numericId);
+    return true;
   }
 
   // Task application methods

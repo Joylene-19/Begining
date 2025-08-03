@@ -107,6 +107,25 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   approvedVolunteers: true,
 });
 
+// MongoDB-compatible task schema
+export const mongoTaskSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  location: z.string().min(1, "Location is required"),
+  requiredSkills: z.array(z.string()).min(1, "At least one skill is required"),
+  date: z.string().transform((str) => new Date(str)), // Convert string to Date
+  duration: z.string().optional().default("1 hour"),
+  hours: z.number().positive().optional().default(1),
+  status: z.enum(['open', 'in-progress', 'completed', 'cancelled']).optional().default("open"),
+  taskStatus: z.enum(['Not Started', 'In Progress', 'Completed']).optional().default("Not Started"),
+  maxVolunteers: z.number().positive().optional().default(10),
+  urgency: z.enum(['low', 'medium', 'high']).optional().default("medium"),
+  category: z.string().optional().default("General"),
+  postedBy: z.string().min(1, "Posted by is required"), // MongoDB ObjectId as string
+  appliedVolunteers: z.array(z.string()).optional().default([]),
+  approvedVolunteers: z.array(z.string()).optional().default([]),
+});
+
 export const insertTaskApplicationSchema = createInsertSchema(taskApplications).omit({
   id: true,
   appliedAt: true,
@@ -137,6 +156,60 @@ export const insertServerStatusSchema = createInsertSchema(serverStatus).omit({
 export const insertProjectStatsSchema = createInsertSchema(projectStats).omit({
   id: true,
 });
+
+// MongoDB-compatible interfaces for the storage layer
+export interface SelectUser {
+  id: string;
+  username?: string;
+  email: string;
+  role: string;
+  avatar?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SelectTask {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string;
+  timeCommitment: string;
+  skillsRequired: string[];
+  status: string;
+  ngoId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SelectTaskApplication {
+  id: string;
+  taskId: string;
+  volunteerId: string;
+  status: string;
+  message?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Additional interfaces for future use
+export interface SelectReview {
+  id: string;
+  taskId: string;
+  reviewerId: string;
+  rating: number;
+  comment?: string;
+  createdAt: Date;
+}
+
+export interface SelectCertificate {
+  id: string;
+  taskId: string;
+  volunteerId: string;
+  ngoId: string;
+  certificateUrl: string;
+  issuedAt: Date;
+}
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;

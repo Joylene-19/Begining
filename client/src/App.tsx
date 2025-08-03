@@ -4,13 +4,22 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import HomePage from "@/app/page";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 import Signup from "@/pages/signup";
+import ForgotPassword from "@/pages/forgot-password";
+import ResetPassword from "@/pages/reset-password";
 import NGODashboard from "@/pages/ngo-dashboard";
 import VolunteerDashboard from "@/pages/volunteer-dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
+import PrivacyPolicy from "@/pages/privacy";
+import TermsOfService from "@/pages/terms";
+import VolunteerGuide from "@/pages/volunteer-guide";
+import NGOGuide from "@/pages/ngo-guide";
+import GeneralSupport from "@/pages/general-support";
 import NotFound from "@/pages/not-found";
+import CertificateVerification from "@/components/certificate-verification";
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -28,19 +37,36 @@ function Router() {
 
   return (
     <Switch>
-      {!user ? (
-        <>
-          <Route path="/login" component={Login} />
-          <Route path="/signup" component={Signup} />
-          <Route path="/" component={Login} />
-        </>
-      ) : (
+      {/* Public Routes */}
+      <Route path="/" component={HomePage} />
+      <Route path="/home" component={HomePage} />
+      <Route path="/login" component={Login} />
+      <Route path="/signup" component={Signup} />
+      <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
+      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/terms" component={TermsOfService} />
+      <Route path="/volunteer-guide" component={VolunteerGuide} />
+      <Route path="/ngo-guide" component={NGOGuide} />
+      <Route path="/general-support" component={GeneralSupport} />
+      <Route path="/verify-certificate" component={() => (
+        <div className="min-h-screen bg-slate-50 py-12">
+          <CertificateVerification />
+        </div>
+      )} />
+      <Route path="/verify-certificate/:number" component={({ params }) => (
+        <div className="min-h-screen bg-slate-50 py-12">
+          <CertificateVerification />
+        </div>
+      )} />
+      
+      {/* Protected Routes */}
+      {user ? (
         <>
           <Route path="/ngo-dashboard" component={NGODashboard} />
           <Route path="/volunteer-dashboard" component={VolunteerDashboard} />
           <Route path="/admin-dashboard" component={AdminDashboard} />
-          <Route path="/dashboard" component={Dashboard} />
-          <Route path="/" component={() => {
+          <Route path="/dashboard" component={() => {
             // Redirect to appropriate dashboard based on role
             switch (user.role) {
               case "ngo":
@@ -54,7 +80,8 @@ function Router() {
             }
           }} />
         </>
-      )}
+      ) : null}
+      
       <Route component={NotFound} />
     </Switch>
   );

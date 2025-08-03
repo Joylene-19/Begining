@@ -52,6 +52,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = async (email: string, password: string) => {
     try {
+      console.log("🔑 Attempting login with:", { email, password: "***" });
+      
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
@@ -60,12 +62,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
         body: JSON.stringify({ email, password }),
       });
 
+      console.log("📡 Response status:", response.status);
+      console.log("📡 Response headers:", response.headers);
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Login failed");
+        let errorMessage = `Login failed with status: ${response.status}`;
+        try {
+          const errorData = await response.json();
+          console.log("❌ Error response data:", errorData);
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (jsonError) {
+          // If JSON parsing fails, use the default error message
+          console.warn("⚠️ Failed to parse error response as JSON:", jsonError);
+          // Try to get response as text for debugging
+          try {
+            const textResponse = await response.text();
+            console.log("📄 Raw error response:", textResponse);
+          } catch (textError) {
+            console.warn("⚠️ Failed to get response as text:", textError);
+          }
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
+      console.log("✅ Login successful, received data:", data);
+      
       setToken(data.token);
       setUser(data.user);
       
@@ -88,7 +110,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setLocation("/dashboard");
       }
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("💥 Login error:", error);
       throw error;
     }
   };
@@ -104,8 +126,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Signup failed");
+        let errorMessage = `Signup failed with status: ${response.status}`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (jsonError) {
+          // If JSON parsing fails, use the default error message
+          console.warn("Failed to parse error response as JSON:", jsonError);
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -137,11 +166,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const logout = () => {
+    console.log("🚪 Logout function called");
+    console.log("📦 Current localStorage token:", localStorage.getItem("token"));
+    console.log("👤 Current user:", user);
+    
     setToken(null);
     setUser(null);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    
+    console.log("🧹 Auth state cleared, navigating to /login");
     setLocation("/login");
+    console.log("✅ Logout completed");
   };
 
   const value = {
