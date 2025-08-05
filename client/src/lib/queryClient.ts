@@ -56,17 +56,28 @@ export const getQueryFn: <T>(options: {
     return await res.json();
   };
 
+import { QueryClient } from '@tanstack/react-query'
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      queryFn: getQueryFn({ on401: "throw" }),
-      refetchInterval: false,
-      refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
-    },
-    mutations: {
-      retry: false,
+      staleTime: 1000 * 30, // 30 seconds (even shorter for faster updates)
+      gcTime: 1000 * 60 * 2, // 2 minutes 
+      retry: 1,
+      refetchOnWindowFocus: true,
+      refetchOnMount: true,
+      refetchInterval: 30000, // Auto-refetch every 30 seconds
     },
   },
-});
+})
+
+// Make it globally accessible for cache invalidation
+declare global {
+  interface Window {
+    queryClient: QueryClient;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.queryClient = queryClient;
+}

@@ -246,62 +246,87 @@ export default function NGODashboard() {
   }
 
   const handleEditTask = async (taskData: any) => {
-    if (!selectedTask) return
-    
     try {
       const token = localStorage.getItem('token')
-      console.log('Attempting to edit task:', selectedTask.id, taskData)
+      console.log('Attempting to edit task:', taskData)
       
       // Combine date and time into a proper datetime string
       let combinedDateTime = taskData.date;
       if (taskData.time) {
-        // Create a proper datetime without timezone conversion issues
         combinedDateTime = `${taskData.date}T${taskData.time}:00`;
       }
       
       // Transform frontend data to backend format
-      const backendTaskData = {
+      const transformedData = {
         title: taskData.title,
         description: taskData.description,
-        location: taskData.location,
-        date: combinedDateTime, // Send combined date and time
-        duration: taskData.duration,
-        hours: parseInt(taskData.duration?.split(' ')[0]) || 4, // Extract hours from duration
-        maxVolunteers: taskData.maxVolunteers,
         category: taskData.category,
-        urgency: taskData.urgency,
+        location: taskData.location,
+        date: combinedDateTime,
         requiredSkills: taskData.requiredSkills,
-        // Map requirements to description if needed
-        ...(taskData.requirements && { requirements: taskData.requirements })
+        maxVolunteers: parseInt(taskData.maxVolunteers) || 10,
+        urgency: taskData.urgency || 'medium'
       }
-      
-      console.log('Backend formatted data:', backendTaskData)
-      
-      const response = await fetch(`/api/tasks/${selectedTask.id}`, {
+
+      console.log('Sending edit request:', transformedData)
+
+      const response = await fetch(`/api/tasks/${selectedTask?.id}`, {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(backendTaskData)
+        body: JSON.stringify(transformedData)
       })
 
-      console.log('Edit response status:', response.status)
-      
-      if (response.ok) {
-        const result = await response.json()
-        console.log('Edit successful:', result)
-        setShowEditDialog(false)
-        setSelectedTask(null)
-        await loadDashboardData() // Refresh data
-      } else {
-        const error = await response.json()
-        console.error('Error updating task:', error)
-        alert(`Failed to update task: ${error.error || 'Unknown error'}`)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
       }
+
+      const updatedTask = await response.json()
+      console.log('✅ Task updated successfully:', updatedTask)
+
+      // Invalidate all relevant caches
+      if (window.queryClient) {
+        console.log('🔄 Invalidating React Query caches...');
+        await Promise.all([
+          window.queryClient.invalidateQueries({ queryKey: ['tasks'] }),
+          window.queryClient.invalidateQueries({ queryKey: ['ngo-tasks'] }),
+          window.queryClient.invalidateQueries({ queryKey: ['volunteer-tasks'] }),
+          window.queryClient.invalidateQueries({ queryKey: ['applications'] }),
+          window.queryClient.invalidateQueries({ queryKey: ['task-applications'] })
+        ]);
+      }
+
+      // Broadcast event to notify volunteer dashboard
+      console.log('📡 Broadcasting task update event');
+      window.dispatchEvent(new CustomEvent('taskUpdated', { 
+        detail: { 
+          taskId: selectedTask?.id, 
+          updatedTask,
+          timestamp: Date.now()
+        } 
+      }));
+
+      // Also store in localStorage for immediate volunteer dashboard updates
+      const existingUpdates = JSON.parse(localStorage.getItem("taskUpdates") || "{}")
+      if (selectedTask?.id) {
+        existingUpdates[selectedTask.id] = {
+          ...updatedTask,
+          lastUpdated: Date.now()
+        }
+        localStorage.setItem("taskUpdates", JSON.stringify(existingUpdates))
+      }
+
+      // Refresh the tasks locally
+      await loadDashboardData()
+      
+      setShowEditDialog(false)
+      setSelectedTask(null)
+      
     } catch (error) {
-      console.error('Error updating task:', error)
-      alert(`Network error: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      console.error('❌ Error editing task:', error)
+      alert('Failed to edit task. Please try again.')
     }
   }
 
